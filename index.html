@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RaRe — Shoegaze Unit | Padang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- GSAP & Lenis Smooth Scroll -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #050505;
+      --fg: #f4f4f0;
+    }
+    html, body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* Scroll Progress Bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #fff, #777);
+      z-index: 90;
+      box-shadow: 0 0 10px rgba(255,255,255,0.6);
+    }
+
+    /* Film Grain Overlay */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0.09;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* CRT Scanlines Ringan */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 49;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.14) 3px
+      );
+      opacity: 0.35;
+    }
+
+    /* Custom Cursor (Desktop Only) */
+    #cursor {
+      position: fixed;
+      width: 22px;
+      height: 22px;
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 120;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s ease, height 0.2s ease, background 0.2s ease;
+      mix-blend-mode: difference;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      #cursor { display: none; }
+    }
+
+    /* Intro Loader */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+    @keyframes flicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; filter: invert(1) contrast(1.5); }
+      20%, 24%, 55% { opacity: 0.2; }
+    }
+    .flicker-logo {
+      animation: flicker 1.1s ease-in-out infinite;
+    }
+
+    /* Glitch Hover Logo */
+    .glitch-hover:hover {
+      animation: glitch-shift 0.28s steps(2, end) infinite;
+    }
+    @keyframes glitch-shift {
+      0% { transform: translate(0, 0) skew(0deg); filter: invert(1) drop-shadow(2px 0 rgba(255,255,255,0.6)); }
+      25% { transform: translate(-2px, 1px) skew(-2deg); filter: invert(1) drop-shadow(-2px 0 rgba(255,255,255,0.4)); }
+      50% { transform: translate(2px, -1px) skew(2deg); }
+      75% { transform: translate(-1px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    /* Infinite Marquee */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 16s linear infinite;
+    }
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* Lingkaran Tanggal Gigs + Pulse */
+    .gig-circle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: 9999px;
+      border: 1.5px solid #f4f4f0;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 14px rgba(255,255,255,0.22);
+    }
+    .gig-circle::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255,255,255,0.4);
+      animation: pulse-ring 2.2s ease-out infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .gig-circle:hover, .gig-circle:active {
+      background: #fff;
+      color: #000;
+      transform: scale(1.12);
+    }
+
+    /* 3D Tilt Card */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+    }
+
+    /* Tombol Bulan Aktif Berdenyut Halus */
+    .month-active {
+      border-color: rgba(255, 255, 255, 0.85);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+    }
+    .month-active:hover {
+      background: #fff;
+      color: #000;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="selection:bg-white selection:text-black">
+
+  <!-- Progress Bar, Noise, Scanlines, Custom Cursor -->
+  <div id="progress-bar"></div>
+  <div class="noise-overlay"></div>
+  <div class="scanlines"></div>
+  <div id="cursor"></div>
+
+  <!-- Intro Loader -->
+  <div id="loader">
+    <img src="assets/logo.jpg" alt="RaRe" class="w-40 md:w-52 flicker-logo mix-blend-screen" />
+    <p id="loader-percent" class="text-[11px] uppercase tracking-[0.4em] text-neutral-400 font-semibold">0%</p>
+  </div>
+
+  <!-- Floating Navbar -->
+  <nav class="fixed top-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md bg-black/70 backdrop-blur-md border border-white/15 rounded-full px-5 py-2.5 flex items-center justify-between text-xs uppercase tracking-widest">
+    <a href="#top" class="font-display font-bold text-sm tracking-tight hover:opacity-70 transition">RaRe</a>
+    <div class="flex items-center gap-3.5 text-neutral-300 text-[11px]">
+      <a href="#about" class="hover:text-white transition">About</a>
+      <a href="#gigs" class="hover:text-white transition">Gigs</a>
+      <a href="#music" class="hover:text-white transition">Music</a>
+      <a href="#connect" class="hover:text-white transition">Booking</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header id="top" class="relative min-h-screen flex flex-col justify-end pb-20 px-6 overflow-hidden">
+    <div class="absolute inset-0 z-0 overflow-hidden">
+      <img id="hero-bg" src="assets/stage.jpg" alt="RaRe Live" class="w-full h-full object-cover grayscale contrast-125 brightness-50 scale-110 will-change-transform" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/45 to-transparent"></div>
+    </div>
+
+    <div class="relative z-10 max-w-3xl mx-auto w-full text-center">
+      <p class="hero-anim text-[11px] md:text-xs uppercase tracking-[0.3em] text-neutral-300 mb-3">
+        Padang, West Sumatera • Est. 13 Nov 2024
+      </p>
+      <img src="assets/logo.jpg" alt="RaRe Logo" class="hero-anim glitch-hover w-56 md:w-72 mx-auto invert mix-blend-screen mb-4 drop-shadow-[0_0_30px_rgba(255,255,255,0.25)] cursor-pointer" />
+      <p class="hero-anim text-sm md:text-base text-neutral-300 max-w-md mx-auto mb-8 leading-relaxed">
+        Unit shoegaze asal Padang. Berangkat dari obrolan tongkrongan, tumbuh jadi dinding suara dan gema distorsi.
+      </p>
+      <div class="hero-anim flex flex-wrap items-center justify-center gap-3">
+        <a href="#music" class="px-6 py-3 bg-white text-black font-bold text-xs uppercase tracking-widest rounded-full hover:scale-105 active:scale-95 transition">
+          Dengarkan
+        </a>
+        <a href="#connect" class="px-6 py-3 border border-white/40 text-white font-semibold text-xs uppercase tracking-widest rounded-full hover:bg-white/10 hover:scale-105 active:scale-95 transition">
+          Booking & Links
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Infinite Marquee -->
+  <div class="border-y border-white/15 py-3.5 overflow-hidden bg-black rotate-[-1.2deg] scale-105 my-8 shadow-[0_0_40px_rgba(255,255,255,0.04)]">
+    <div class="marquee-track text-xs md:text-sm uppercase tracking-[0.3em] font-semibold text-neutral-300">
+      <span class="mx-6">RaRe</span> •
+      <span class="mx-6">Padang, West Sumatera</span> •
+      <span class="mx-6">Shoegaze</span> •
+      <span class="mx-6">Est. 13.11.2024</span> •
+      <span class="mx-6">RaRe</span> •
+      <span class="mx-6">Padang, West Sumatera</span> •
+      <span class="mx-6">Shoegaze</span> •
+      <span class="mx-6">Est. 13.11.2024</span> •
+      <span class="mx-6">RaRe</span> •
+      <span class="mx-6">Padang, West Sumatera</span> •
+      <span class="mx-6">Shoegaze</span> •
+      <span class="mx-6">Est. 13.11.2024</span> •
+    </div>
+  </div>
+
+  <!-- About & Members -->
+  <section id="about" class="max-w-4xl mx-auto px-6 py-24">
+    <div class="grid md:grid-cols-2 gap-12 items-center">
+      <div class="gsap-reveal">
+        <div id="member-card" class="tilt-card relative overflow-hidden rounded-xl border border-white/15 shadow-2xl">
+          <img src="assets/members.jpg" alt="Personel RaRe" class="w-full h-auto grayscale contrast-110" />
+        </div>
+      </div>
+
+      <div class="gsap-reveal">
+        <p class="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-2">Padang, West Sumatera</p>
+        <h2 class="font-display text-3xl md:text-4xl font-extrabold uppercase tracking-tight mb-4">
+          Tentang Kami
+        </h2>
+        <p class="text-sm md:text-base text-neutral-300 leading-relaxed mb-8">
+          <span class="text-white font-semibold">RaRe</span> merupakan unit shoegaze dari Padang, West Sumatera yang berdiri dari obrolan tongkrongan pada <span class="text-white">13 November 2024</span> yang kemudian menemukan kecocokan yang sama terhadap musik.
+        </p>
+
+        <div class="space-y-3 border-t border-white/15 pt-5">
+          <p class="text-[11px] uppercase tracking-[0.25em] text-neutral-500 mb-3">Lineup</p>
+          <div class="lineup-row flex justify-between items-center text-sm border-b border-white/10 pb-2 hover:pl-2 transition-all">
+            <span class="font-semibold text-white">Nabil</span>
+            <span class="text-neutral-400">Guitar & Vocal</span>
+          </div>
+          <div class="lineup-row flex justify-between items-center text-sm border-b border-white/10 pb-2 hover:pl-2 transition-all">
+            <span class="font-semibold text-white">Rapip</span>
+            <span class="text-neutral-400">Guitar</span>
+          </div>
+          <div class="lineup-row flex justify-between items-center text-sm border-b border-white/10 pb-2 hover:pl-2 transition-all">
+            <span class="font-semibold text-white">Nopal</span>
+            <span class="text-neutral-400">Bass</span>
+          </div>
+          <div class="lineup-row flex justify-between items-center text-sm pb-1 hover:pl-2 transition-all">
+            <span class="font-semibold text-white">Arbi</span>
+            <span class="text-neutral-400">Drums</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kalender Gigs Interaktif (Tahun -> Bulan -> Tanggal) -->
+  <section id="gigs" class="max-w-md mx-auto px-6 py-20 gsap-reveal">
+    <div class="text-center mb-6">
+      <p class="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-2">Live Archive & Schedule</p>
+      <h2 class="font-display text-3xl font-extrabold uppercase">Gigs Calendar</h2>
+      <p id="gigs-subtitle" class="text-xs text-neutral-400 mt-2">Pilih tahun untuk melihat arsip panggung RaRe.</p>
+    </div>
+
+    <div class="bg-neutral-950/90 border border-white/15 rounded-2xl p-5 backdrop-blur-sm shadow-2xl min-h-[260px] flex flex-col justify-center">
+
+      <!-- VIEW 1: PILIH TAHUN -->
+      <div id="view-year" class="space-y-4">
+        <div id="yearGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- VIEW 2: PILIH BULAN -->
+      <div id="view-month" class="hidden">
+        <div class="flex items-center justify-between mb-5">
+          <button id="backToYear" class="px-3 py-1 rounded-full border border-white/20 text-[11px] uppercase tracking-wider hover:bg-white hover:text-black transition">‹ Tahun</button>
+          <h3 id="selectedYearTitle" class="font-display font-bold uppercase tracking-wider text-lg"></h3>
+          <div class="w-16"></div>
+        </div>
+        <div id="monthGrid" class="grid grid-cols-3 gap-2.5 text-center"></div>
+      </div>
+
+      <!-- VIEW 3: KALENDER TANGGAL -->
+      <div id="view-days" class="hidden">
+        <div class="flex items-center justify-between mb-5">
+          <button id="backToMonth" class="px-3 py-1 rounded-full border border-white/20 text-[11px] uppercase tracking-wider hover:bg-white hover:text-black transition">‹ Bulan</button>
+          <h3 id="calendarTitle" class="font-display font-bold uppercase tracking-wider text-sm"></h3>
+          <div class="w-14"></div>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-[10px] uppercase tracking-widest text-neutral-500 mb-3">
+          <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 gap-y-2.5 text-center text-sm items-center"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Modal Pop-up Detail Gig -->
+  <div id="gigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-6">
+    <div id="modalCard" class="relative w-full max-w-sm bg-neutral-950 border border-white/20 rounded-2xl overflow-hidden shadow-2xl">
+      <button id="closeModal" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/70 border border-white/30 text-white flex items-center justify-center text-sm hover:bg-white hover:text-black transition">✕</button>
+      <img id="modalImg" src="" alt="Gig Photo" class="w-full h-60 object-cover grayscale contrast-110" />
+      <div class="p-5">
+        <p id="modalDate" class="text-[11px] uppercase tracking-[0.25em] text-neutral-400 mb-1"></p>
+        <h3 id="modalTitle" class="font-display text-xl font-extrabold uppercase text-white mb-1"></h3>
+        <p id="modalLocation" class="text-sm text-neutral-300"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotify Music Section -->
+  <section id="music" class="max-w-3xl mx-auto px-6 py-20 gsap-reveal">
+    <div class="text-center mb-8">
+      <p class="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-2">Discography</p>
+      <h2 class="font-display text-3xl md:text-4xl font-extrabold uppercase">Listen Now</h2>
+    </div>
+
+    <div class="rounded-2xl overflow-hidden border border-white/15 bg-neutral-950 p-2 shadow-2xl">
+      <iframe
+        style="border-radius:12px"
+        src="https://open.spotify.com/embed/artist/4z3oQw9L1XqvU69VjJ0hRf?utm_source=generator&theme=0"
+        width="100%"
+        height="352"
+        frameBorder="0"
+        allowfullscreen=""
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy">
+      </iframe>
+    </div>
+  </section>
+
+  <!-- Connect & Booking -->
+  <section id="connect" class="max-w-md mx-auto px-6 py-20 text-center gsap-reveal">
+    <p class="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-2">Inquiries & Socials</p>
+    <h2 class="font-display text-2xl font-extrabold uppercase mb-6">Booking & Links</h2>
+    <div class="flex flex-col gap-3">
+      <a href="https://wa.me/6282262544787?text=Halo%20Septia%2C%20saya%20ingin%20tanya%20jadwal%20booking%20band%20RaRe" target="_blank" rel="noopener noreferrer"
+         class="link-btn w-full py-3.5 px-6 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest hover:scale-[1.03] active:scale-95 transition">
+        WhatsApp Booking (Septia)
+      </a>
+      <a href="mailto:rareemusic1311@gmail.com"
+         class="link-btn w-full py-3.5 px-6 rounded-full border border-white/30 text-white font-semibold text-xs uppercase tracking-widest hover:bg-white/10 hover:scale-[1.03] active:scale-95 transition">
+        Email — rareemusic1311@gmail.com
+      </a>
+      <a href="https://open.spotify.com/artist/4z3oQw9L1XqvU69VjJ0hRf?si=vijYo5msR1iiZiZ2CImMJQ" target="_blank" rel="noopener noreferrer"
+         class="link-btn w-full py-3.5 px-6 rounded-full border border-white/30 text-white font-semibold text-xs uppercase tracking-widest hover:bg-white/10 hover:scale-[1.03] active:scale-95 transition">
+        Spotify — RaRe
+      </a>
+      <a href="https://www.instagram.com/rareofficial._?jplx=c3hncGtuZWZxdjE4" target="_blank" rel="noopener noreferrer"
+         class="link-btn w-full py-3.5 px-6 rounded-full border border-white/30 text-white font-semibold text-xs uppercase tracking-widest hover:bg-white/10 hover:scale-[1.03] active:scale-95 transition">
+        Instagram — @rareofficial._
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 py-8 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+    © 2026 RaRe • Padang, West Sumatera
+  </footer>
+
+  <script>
+    // 1. Lenis Smooth Scroll
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
+    });
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    // 2. GSAP Register
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Scroll Progress Bar
+    window.addEventListener('scroll', () => {
+      const scrolled = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+      document.getElementById('progress-bar').style.width = scrolled + '%';
+    });
+
+    // 3. Intro Loader dengan Counter 0 -> 100% + Curtain Wipe
+    const loaderPercent = document.getElementById('loader-percent');
+    let progress = { val: 0 };
+    gsap.to(progress, {
+      val: 100,
+      duration: 1.15,
+      ease: "power2.out",
+      onUpdate: () => {
+        loaderPercent.textContent = Math.floor(progress.val) + '%';
+      },
+      onComplete: () => {
+        const tl = gsap.timeline();
+        tl.to('#loader', {
+          yPercent: -100,
+          duration: 0.75,
+          ease: 'power4.inOut',
+          onComplete: () => { document.getElementById('loader').style.display = 'none'; }
+        })
+        .from('.hero-anim', {
+          y: 35,
+          opacity: 0,
+          stagger: 0.12,
+          duration: 0.85,
+          ease: 'power3.out'
+        }, '-=0.35');
+      }
+    });
+
+    // 4. Parallax Hero Background
+    gsap.to('#hero-bg', {
+      yPercent: 18,
+      scale: 1.18,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#top',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true
+      }
+    });
+
+    // 5. Scroll Reveal Animations
+    gsap.utils.toArray('.gsap-reveal').forEach((section) => {
+      gsap.from(section, {
+        y: 45,
+        opacity: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 84%',
+          toggleActions: 'play none none none'
+        }
+      });
+    });
+
+    // Stagger Lineup Personel (Fixed - semua personel muncul 100%)
+    gsap.fromTo('.lineup-row',
+      { x: -20, opacity: 0 },
+      {
+        x: 0,
+        opacity: 1,
+        stagger: 0.12,
+        duration: 0.6,
+        ease: 'power2.out',
+        clearProps: 'opacity,transform',
+        scrollTrigger: {
+          trigger: '#about',
+          start: 'top 90%',
+          once: true
+        }
+      }
+    );
+
+    // 6. Custom Cursor (Desktop)
+    const cursor = document.getElementById('cursor');
+    window.addEventListener('mousemove', (e) => {
+      gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.14, ease: 'power2.out' });
+    });
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '42px';
+        cursor.style.height = '42px';
+        cursor.style.background = 'rgba(255,255,255,0.18)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '22px';
+        cursor.style.height = '22px';
+        cursor.style.background = 'transparent';
+      });
+    });
+
+    // 7. 3D Tilt pada Foto Personel
+    const memberCard = document.getElementById('member-card');
+    memberCard.addEventListener('mousemove', (e) => {
+      const rect = memberCard.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      memberCard.style.transform = `perspective(800px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg)`;
+    });
+    memberCard.addEventListener('mouseleave', () => {
+      memberCard.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg)';
+    });
+
+    // ==========================================
+    // DATA REKAPAN GIGS (12 Acara)
+    // Tinggal sesuaikan nama file foto di folder assets/
+    // ==========================================
+    const gigs = [
+      { date: "2025-02-22", title: "Diskop", location: "Warkop Tepi Rel", image: "assets/diskop.jpg" },
+      { date: "2025-05-24", title: "Gampang diatour Jason Ranti", location: "Fabriek Block", image: "assets/jason-ranti.jpg" },
+      { date: "2025-05-25", title: "Record Store Day Padang 2025", location: "Fabriek Block", image: "assets/rsd-padang-2025.jpg" },
+      { date: "2025-09-21", title: "Girl On Gigs Swaraskena", location: "Lelucon Space", image: "assets/girl-on-gigs.jpg" },
+      { date: "2025-09-25", title: "Pengelana Kala Gigs", location: "Pendopo FBS", image: "assets/pengelana-kala.jpg" },
+      { date: "2025-10-05", title: "Scriptum Fest", location: "Pendopo FBS", image: "assets/scriptum-fest.jpg" },
+      { date: "2025-10-26", title: "Pekan Raya Visual 2025", location: "Fabriek Block", image: "assets/pekan-raya-visual.jpg" },
+      { date: "2025-12-10", title: "SoundFest FHUA", location: "Sreca", image: "assets/soundfest-fhua.jpg" },
+      { date: "2026-05-02", title: "Serusik", location: "Warkop Datoek", image: "assets/serusik.jpg" },
+      { date: "2026-08-09", title: "Genzone", location: "Hausnummer", image: "assets/genzone-hausnummer.jpg" },
+      { date: "2026-08-22", title: "Garage Gigs", location: "Pitch Bandit", image: "assets/garage-gigs.jpg" },
+      { date: "2026-08-28", title: "Lokal Berswara Swaraskena x Satuskena kolektif", location: "Ribian", image: "assets/lokal-berswara.jpg" }
+    ];
+
+    const monthNames = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    const monthShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    const viewYear = document.getElementById('view-year');
+    const viewMonth = document.getElementById('view-month');
+    const viewDays = document.getElementById('view-days');
+    const subtitle = document.getElementById('gigs-subtitle');
+
+    let selectedYear = null;
+    let selectedMonth = null;
+
+    // VIEW 1: Render Tahun (Otomatis ambil tahun dari data gigs)
+    function renderYears() {
+      const years = [...new Set(gigs.map(g => Number(g.date.split('-')[0])))].sort((a, b) => a - b);
+      const yearGrid = document.getElementById('yearGrid');
+      yearGrid.innerHTML = '';
+
+      years.forEach(year => {
+        const count = gigs.filter(g => g.date.startsWith(year + '-')).length;
+        const btn = document.createElement('button');
+        btn.className = 'py-8 px-4 rounded-xl border border-white/25 bg-black/60 hover:bg-white hover:text-black transition-all duration-300 group flex flex-col items-center justify-center gap-1';
+        btn.innerHTML = `
+          <span class="font-display text-3xl font-extrabold tracking-tight">${year}</span>
+          <span class="text-[11px] uppercase tracking-[0.2em] text-neutral-400 group-hover:text-black/70">${count} Gigs</span>
+        `;
+        btn.onclick = () => {
+          selectedYear = year;
+          showView('month');
+        };
+        yearGrid.appendChild(btn);
+      });
+    }
+
+    // VIEW 2: Render Bulan (Hanya bulan yang ada acaranya yang nyala)
+    function renderMonths(year) {
+      document.getElementById('selectedYearTitle').textContent = year;
+      const monthGrid = document.getElementById('monthGrid');
+      monthGrid.innerHTML = '';
+
+      for (let m = 0; m < 12; m++) {
+        const mm = String(m + 1).padStart(2, '0');
+        const gigsInMonth = gigs.filter(g => g.date.startsWith(`${year}-${mm}-`));
+        const btn = document.createElement('button');
+
+        if (gigsInMonth.length > 0) {
+          btn.className = 'month-active py-4 px-2 rounded-xl border bg-black/70 transition-all duration-200 flex flex-col items-center justify-center gap-0.5';
+          btn.innerHTML = `
+            <span class="font-display font-bold uppercase text-sm tracking-wider">${monthShort[m]}</span>
+            <span class="text-[10px] opacity-70">${gigsInMonth.length} Show</span>
+          `;
+          btn.onclick = () => {
+            selectedMonth = m;
+            showView('days');
+          };
+        } else {
+          btn.disabled = true;
+          btn.className = 'py-4 px-2 rounded-xl border border-white/5 text-neutral-700 cursor-not-allowed flex flex-col items-center justify-center';
+          btn.innerHTML = `
+            <span class="font-display font-bold uppercase text-sm tracking-wider">${monthShort[m]}</span>
+            <span class="text-[10px] opacity-40">—</span>
+          `;
+        }
+        monthGrid.appendChild(btn);
+      }
+    }
+
+    // VIEW 3: Render Kalender Tanggal (Yang ada acara dilingkari & berdenyut)
+    function renderCalendar(year, month) {
+      document.getElementById('calendarTitle').textContent = `${monthNames[month]} ${year}`;
+      const calendarGrid = document.getElementById('calendarGrid');
+      calendarGrid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        calendarGrid.innerHTML += `<div></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mm = String(month + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const dateStr = `${year}-${mm}-${dd}`;
+        const gig = gigs.find(g => g.date === dateStr);
+
+        if (gig) {
+          const btn = document.createElement('button');
+          btn.className = 'gig-circle mx-auto';
+          btn.textContent = day;
+          btn.onclick = () => openModal(gig);
+          calendarGrid.appendChild(btn);
+        } else {
+          const span = document.createElement('div');
+          span.className = 'py-2 text-neutral-700';
+          span.textContent = day;
+          calendarGrid.appendChild(span);
+        }
+      }
+    }
+
+    // Navigasi antar View dengan animasi halus
+    function showView(view) {
+      viewYear.classList.add('hidden');
+      viewMonth.classList.add('hidden');
+      viewDays.classList.add('hidden');
+
+      let activeEl;
+      if (view === 'year') {
+        activeEl = viewYear;
+        subtitle.textContent = 'Pilih tahun untuk melihat arsip panggung RaRe.';
+        renderYears();
+      } else if (view === 'month') {
+        activeEl = viewMonth;
+        subtitle.textContent = 'Bulan yang menyala menandakan ada panggung RaRe.';
+        renderMonths(selectedYear);
+      } else if (view === 'days') {
+        activeEl = viewDays;
+        subtitle.textContent = 'Klik tanggal yang dilingkari untuk detail & foto manggung.';
+        renderCalendar(selectedYear, selectedMonth);
+      }
+
+      activeEl.classList.remove('hidden');
+      gsap.fromTo(activeEl, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' });
+    }
+
+    document.getElementById('backToYear').onclick = () => showView('year');
+    document.getElementById('backToMonth').onclick = () => showView('month');
+
+    // Modal Detail Gig
+    const gigModal = document.getElementById('gigModal');
+    function openModal(gig) {
+      document.getElementById('modalImg').src = gig.image;
+      document.getElementById('modalDate').textContent = gig.date;
+      document.getElementById('modalTitle').textContent = gig.title;
+      document.getElementById('modalLocation').textContent = gig.location;
+      gigModal.classList.remove('hidden');
+      gigModal.classList.add('flex');
+      gsap.fromTo('#modalCard', { scale: 0.88, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.6)' });
+    }
+
+    function closeModal() {
+      gsap.to('#modalCard', {
+        scale: 0.9,
+        opacity: 0,
+        duration: 0.2,
+        onComplete: () => {
+          gigModal.classList.add('hidden');
+          gigModal.classList.remove('flex');
+        }
+      });
+    }
+
+    document.getElementById('closeModal').onclick = closeModal;
+    gigModal.onclick = (e) => { if (e.target === gigModal) closeModal(); };
+
+    // Mulai dari tampilan Tahun
+    showView('year');
+  </script>
+</body>
+</html>
